@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:context="http://www.springframework.org/schema/context"
+       xmlns:sm="http://www.springframework.org/schema/statemachine"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans
+                           http://www.springframework.org/schema/beans/spring-beans.xsd
+                           http://www.springframework.org/schema/context
+                           http://www.springframework.org/schema/context/spring-context.xsd
+                           http://www.springframework.org/schema/statemachine
+                           http://www.springframework.org/schema/statemachine/spring-statemachine.xsd">
+
+    <!-- State Machine Configuration for Order Lifecycle Management -->
+    <sm:state-machine id="orderStateMachine" initial="PENDING">
+        <!-- State Definitions -->
+        <sm:states>
+            <sm:state id="PENDING"/>
+            <sm:state id="CONFIRMED"/>
+            <sm:state id="PROCESSING"/>
+            <sm:state id="SHIPPED"/>
+            <sm:state id="DELIVERED" end="true"/>
+            <sm:state id="CANCELLED" end="true"/>
+            <sm:state id="RETURNED" end="true"/>
+        </sm:states>
+        
+        <!-- Transition Definitions -->
+        <sm:transitions>
+            <!-- From PENDING state -->
+            <sm:transition source="PENDING" target="CONFIRMED" event="CONFIRM"/>
+            <sm:transition source="PENDING" target="CANCELLED" event="CANCEL"/>
+            
+            <!-- From CONFIRMED state -->
+            <sm:transition source="CONFIRMED" target="PROCESSING" event="PROCESS"/>
+            <sm:transition source="CONFIRMED" target="CANCELLED" event="CANCEL"/>
+            
+            <!-- From PROCESSING state -->
+            <sm:transition source="PROCESSING" target="SHIPPED" event="SHIP"/>
+            <sm:transition source="PROCESSING" target="CANCELLED" event="CANCEL"/>
+            
+            <!-- From SHIPPED state -->
+            <sm:transition source="SHIPPED" target="DELIVERED" event="DELIVER"/>
+            
+            <!-- From DELIVERED state -->
+            <sm:transition source="DELIVERED" target="RETURNED" event="RETURN"/>
+        </sm:transitions>
+    </sm:state-machine>
+    
+    <!-- State Machine Lifecycle Configuration -->
+    <sm:state-machine-factory id="orderStateMachineFactory" 
+                             factory-bean-name="orderStateMachine"/>
+    
+    <!-- State Machine Event Listeners -->
+    <bean id="orderStateChangeListener" 
+          class="com.gradlemedium207.orderprocessing.listener.OrderStateChangeListener"/>
+    
+    <sm:state-machine-monitor id="orderStateMonitor">
+        <sm:listeners>
+            <ref bean="orderStateChangeListener"/>
+        </sm:listeners>
+    </sm:state-machine-monitor>
+    
+    <!-- State Machine Action Configurations -->
+    <bean id="inventoryReservationAction" 
+          class="com.gradlemedium207.orderprocessing.action.InventoryReservationAction"/>
+    
+    <bean id="paymentProcessingAction" 
+          class="com.gradlemedium207.orderprocessing.action.PaymentProcessingAction"/>
+    
+    <bean id="shipmentPreparationAction" 
+          class="com.gradlemedium207.orderprocessing.action.ShipmentPreparationAction"/>
+    
+    <bean id="orderNotificationAction" 
+          class="com.gradlemedium207.orderprocessing.action.OrderNotificationAction"/>
+    
+    <!-- State Machine Guard Configurations -->
+    <bean id="inventoryAvailabilityGuard" 
+          class="com.gradlemedium207.orderprocessing.guard.InventoryAvailabilityGuard"/>
+    
+    <bean id="paymentCompletedGuard" 
+          class="com.gradlemedium207.orderprocessing.guard.PaymentCompletedGuard"/>
+    
+    <!-- State Machine Action Assignments -->
+    <sm:action-state id="processOrder">
+        <sm:entry-actions>
+            <ref bean="inventoryReservationAction"/>
+            <ref bean="paymentProcessingAction"/>
+        </sm:entry-actions>
+    </sm:action-state>
+    
+    <sm:action-state id="shipOrder">
+        <sm:entry-actions>
+            <ref bean="shipmentPreparationAction"/>
+            <ref bean="orderNotificationAction"/>
+        </sm:entry-actions>
+    </sm:action-state>
+    
+    <!-- State Machine Guard Assignments -->
+    <sm:guard id="checkInventory">
+        <ref bean="inventoryAvailabilityGuard"/>
+    </sm:guard>
+    
+    <sm:guard id="checkPayment">
+        <ref bean="paymentCompletedGuard"/>
+    </sm:guard>
+    
+    <!-- TODO: Add configuration for error handling and recovery strategies -->
+    <!-- FIXME: Consider implementing persistence for state machine states -->
+</beans>

@@ -1,0 +1,248 @@
+# Production Environment Configuration for gradlemedium207 e-commerce platform
+# This file contains configuration specific to the production environment
+
+# Server configuration - production settings
+server:
+  port: 80
+  servlet:
+    context-path: /api
+  # Hide error details in responses for security
+  error:
+    include-stacktrace: never
+    include-message: never
+  tomcat:
+    max-threads: 400
+    min-spare-threads: 40
+    connection-timeout: 5000
+    max-connections: 10000
+    accept-count: 100
+    accesslog:
+      enabled: true
+      directory: /var/log/gradlemedium207/access
+      pattern: "%t %a \"%r\" %s (%D ms)"
+
+# Spring configuration - production specific
+spring:
+  # Database configuration for production
+  datasource:
+    url: jdbc:mysql://mysql-production.gradlemedium207.com:3306/ecommerce_db?useSSL=true&requireSSL=true
+    username: ${MYSQL_PROD_USER}
+    password: ${MYSQL_PROD_PASSWORD}
+    driver-class-name: com.mysql.jdbc.Driver
+    tomcat:
+      max-active: 100
+      max-idle: 25
+      min-idle: 15
+      max-wait: 10000
+      test-on-borrow: true
+      validation-query: SELECT 1
+    # Disable any automatic database initialization
+    initialization-mode: never
+  
+  # JPA/Hibernate configuration for production
+  jpa:
+    database-platform: org.hibernate.dialect.MySQLDialect
+    show-sql: false
+    hibernate:
+      ddl-auto: none  # No automatic schema changes in production
+    properties:
+      hibernate:
+        format_sql: false
+        use_sql_comments: false
+        generate_statistics: false
+        # Second-level cache configuration
+        cache:
+          use_second_level_cache: true
+          region.factory_class: org.hibernate.cache.ehcache.EhCacheRegionFactory
+  
+  # Production cache configuration
+  cache:
+    type: caffeine
+    cache-names: products, categories, users
+    caffeine:
+      spec: maximumSize=2000,expireAfterAccess=3600s
+    
+  # Production mail server configuration
+  mail:
+    host: smtp.gradlemedium207.com
+    port: 587
+    username: ${MAIL_USERNAME}
+    password: ${MAIL_PASSWORD}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+
+# Actuator configuration - restricted for production
+management:
+  endpoints:
+    web:
+      base-path: /management
+      exposure:
+        include: health,info,metrics,prometheus
+      # Ensure actuator endpoints are on internal network only
+      address: 127.0.0.1
+  endpoint:
+    health:
+      show-details: when_authorized
+    shutdown:
+      enabled: false
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+        step: 60s
+
+# Security configuration - hardened for production
+security:
+  basic:
+    enabled: true
+  # Production JWT with secure settings
+  jwt:
+    secret: ${JWT_SECRET_KEY}
+    expiration: 86400  # 24 hours in seconds
+    header: Authorization
+    prefix: Bearer
+  cors:
+    allowed-origins: https://shop.gradlemedium207.com,https://admin.gradlemedium207.com
+    allowed-methods: GET,POST,PUT,DELETE,OPTIONS
+    allowed-headers: Origin,Content-Type,Accept,Authorization
+
+# Module-specific production configurations
+app:
+  # Common module production settings
+  common:
+    timezone: UTC
+    debug-mode: false
+    
+  # User Management module production settings
+  user-management:
+    email-verification: true  # Enforce email verification
+    account:
+      activation-token-validity: 24  # hours
+      password-reset-token-validity: 1  # hours
+      lockout-threshold: 5  # failed login attempts
+      lockout-duration: 30  # minutes
+    session:
+      max-concurrent-sessions: 3
+      timeout: 3600  # seconds
+    security:
+      password-encoder: bcrypt
+      bcrypt-strength: 12  # Higher strength for production
+        
+  # Product Catalog module production settings
+  product-catalog:
+    image:
+      storage-path: /data/product-images
+      max-size: 5MB
+      allowed-types: jpg,jpeg,png
+      cdn-base-url: https://cdn.gradlemedium207.com/images/
+    elasticsearch:
+      host: elasticsearch-production.gradlemedium207.com
+      port: 9200
+      cluster-name: prod-search-cluster
+      username: ${ELASTIC_USER}
+      password: ${ELASTIC_PASSWORD}
+      ssl-enabled: true
+    pagination:
+      default-page-size: 20
+      max-page-size: 100
+    cache:
+      product-ttl: 7200  # 2 hours
+      category-ttl: 14400  # 4 hours
+      
+  # Order Processing module production settings
+  order-processing:
+    cart:
+      expiration: 72  # hours
+      abandoned-cart-reminder: 24  # hours
+    order:
+      auto-cancel-after: 168  # hours (7 days) if not paid
+    inventory:
+      reserve-on-checkout: true
+      release-after: 30  # minutes if payment not completed
+    rabbitmq:
+      host: rabbitmq-production.gradlemedium207.com
+      port: 5672
+      username: ${RABBITMQ_USER}
+      password: ${RABBITMQ_PASSWORD}
+      virtual-host: /
+      ssl: true
+      
+  # Payment Gateway module production settings
+  payment-gateway:
+    default-provider: stripe
+    transaction-timeout: 300  # seconds
+    retry:
+      max-attempts: 3
+      delay: 5000  # milliseconds
+    providers:
+      stripe:
+        api-key: ${STRIPE_API_KEY}
+        webhook-secret: ${STRIPE_WEBHOOK_SECRET}
+      paypal:
+        client-id: ${PAYPAL_CLIENT_ID}
+        client-secret: ${PAYPAL_CLIENT_SECRET}
+        mode: live
+        
+  # API Gateway production settings
+  gateway:
+    rate-limiting:
+      enabled: true
+      default-limit: 100  # requests per minute
+      ip-whitelist: 10.0.0.0/8,192.168.0.0/16
+      
+  # Monitoring production settings
+  monitoring:
+    alert:
+      enabled: true
+      email: alerts@gradlemedium207.com
+      sms: ${ALERT_PHONE_NUMBER}
+    metrics:
+      collection-interval: 60  # seconds
+      retention-days: 30
+
+# Logging configuration - optimized for production
+logging:
+  level:
+    root: WARN
+    com.gradlemedium207: INFO
+    org.springframework: WARN
+    org.hibernate: ERROR
+  file:
+    name: /var/log/gradlemedium207/application.log
+    max-size: 100MB
+    max-history: 30
+  pattern:
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+    
+# Redis configuration for distributed cache and session management
+spring.redis:
+  host: redis-production.gradlemedium207.com
+  port: 6379
+  password: ${REDIS_PASSWORD}
+  timeout: 2000
+  database: 0
+  lettuce:
+    pool:
+      max-active: 50
+      max-idle: 20
+      min-idle: 10
+      max-wait: -1ms
+
+# Connection pooling
+spring.datasource.hikari:
+  connection-timeout: 30000
+  idle-timeout: 600000
+  max-lifetime: 1800000
+  maximum-pool-size: 100
+  minimum-idle: 20
+
+# Production-specific SSL configuration
+server.ssl:
+  enabled: true
+  key-store: /etc/ssl/gradlemedium207.p12
+  key-store-password: ${SSL_KEYSTORE_PASSWORD}
+  key-store-type: PKCS12
+  key-alias: gradlemedium207

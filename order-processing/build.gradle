@@ -1,0 +1,72 @@
+/*
+ * Build file for OrderProcessing module
+ * This module handles the complete order lifecycle from cart management to order fulfillment
+ */
+
+apply plugin: 'java'
+
+sourceCompatibility = 1.8
+targetCompatibility = 1.8
+
+repositories {
+    mavenCentral()
+}
+
+configurations {
+    implementation
+    compileOnly
+    testImplementation
+    compile.extendsFrom implementation
+    testCompile.extendsFrom testImplementation
+}
+
+ext {
+    springBootVersion = "1.5.22.RELEASE"
+    jacksonDatabindVersion = "2.8.11"
+}
+
+dependencies {
+    // Internal module dependencies
+    implementation project(':common')
+    implementation project(':user-management')
+    implementation project(':product-catalog')
+    
+    // Spring Boot dependencies
+    implementation "org.springframework.boot:spring-boot-starter-data-jpa:${springBootVersion}"
+    implementation "org.springframework.boot:spring-boot-starter-web:${springBootVersion}"
+    
+    // State machine for order state transitions
+    implementation "org.springframework.statemachine:spring-statemachine-core:1.2.0.RELEASE"
+    
+    // RabbitMQ for asynchronous messaging
+    implementation "org.springframework.boot:spring-boot-starter-amqp:${springBootVersion}"
+    implementation "com.rabbitmq:amqp-client:4.0.3"
+    
+    // Database drivers
+    runtimeOnly "mysql:mysql-connector-java:5.1.49"
+    
+    // Lombok for reducing boilerplate code
+    compileOnly "org.projectlombok:lombok:1.16.18"
+    
+    // Test dependencies
+    testImplementation "org.springframework.boot:spring-boot-starter-test:${springBootVersion}"
+    testImplementation "com.h2database:h2:1.4.200"
+}
+
+// Configure source and target compatibility for Java compilation
+tasks.withType(JavaCompile) {
+    options.encoding = 'UTF-8'
+    options.compilerArgs << '-Xlint:unchecked' << '-Xlint:deprecation'
+}
+
+// Exclude the mapper package from compilation
+sourceSets {
+    main {
+        java {
+            exclude '**/mapper/**'
+        }
+    }
+}
+
+// Project description
+project.description = 'Order Processing Module handling the complete order lifecycle from cart management to order fulfillment'

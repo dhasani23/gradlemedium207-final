@@ -1,0 +1,185 @@
+# Development Environment Configuration for gradlemedium207 e-commerce platform
+# This file contains configuration specific to the development environment
+
+# Server configuration - development settings
+server:
+  port: 8080
+  servlet:
+    context-path: /api
+  # Enable error details in responses for development
+  error:
+    include-stacktrace: always
+    include-message: always
+
+# Spring configuration - development specific
+spring:
+  # Database configuration for development
+  datasource:
+    url: jdbc:mysql://localhost:3306/ecommerce_db_dev?useSSL=false
+    username: dev_user
+    password: dev_password
+    driver-class-name: com.mysql.jdbc.Driver
+    # Initialize the database with test data
+    initialization-mode: always
+    data: classpath:db/data-dev.sql
+    schema: classpath:db/schema-dev.sql
+  
+  # JPA/Hibernate configuration for development
+  jpa:
+    database-platform: org.hibernate.dialect.MySQLDialect
+    show-sql: true  # Enable SQL logging for development
+    hibernate:
+      ddl-auto: update  # Automatically update schema
+    properties:
+      hibernate:
+        format_sql: true
+        use_sql_comments: true
+        generate_statistics: true
+  
+  # Disable cache in development for immediate feedback
+  cache:
+    type: none
+    
+  # Development mail server (mailhog)
+  mail:
+    host: localhost
+    port: 1025
+    username: 
+    password: 
+    properties:
+      mail.smtp.auth: false
+      mail.smtp.starttls.enable: false
+
+# Actuator configuration - expose all endpoints for development
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"  # Expose all actuator endpoints
+  endpoint:
+    health:
+      show-details: always
+
+# Security configuration - relaxed for development
+security:
+  basic:
+    enabled: false
+  # Development JWT with shorter expiration
+  jwt:
+    secret: dev_jwt_secret_key_only_for_development_environment
+    expiration: 3600  # 1 hour in seconds
+  cors:
+    allowed-origins: "*"  # Allow all origins in development
+
+# Module-specific development configurations
+app:
+  # Common module dev settings
+  common:
+    timezone: UTC
+    debug-mode: true
+    
+  # User Management module dev settings
+  user-management:
+    email-verification: false  # Skip email verification in development
+    default-test-accounts:
+      - username: admin
+        password: admin123
+        roles: ROLE_ADMIN
+      - username: user
+        password: user123
+        roles: ROLE_USER
+        
+  # Product Catalog module dev settings
+  product-catalog:
+    image:
+      storage-path: ./dev-data/product-images
+    elasticsearch:
+      host: localhost
+      port: 9200
+      auto-index: true  # Automatically index data on startup
+    mock-data:
+      generate-products: 50  # Generate test products
+      generate-categories: 10  # Generate test categories
+      
+  # Order Processing module dev settings
+  order-processing:
+    cart:
+      expiration: 240  # 10 days in hours (extended for development)
+    order:
+      auto-cancel-after: 240  # 10 days in hours
+    simulation:
+      enabled: true  # Enable order flow simulation
+      interval: 60  # seconds
+    rabbitmq:
+      host: localhost
+      port: 5672
+      username: guest
+      password: guest
+      
+  # Payment Gateway module dev settings
+  payment-gateway:
+    sandbox-mode: true
+    mock-payments: true  # Use mock payment processing
+    providers:
+      stripe:
+        api-key: sk_test_example_dev_key
+        webhook-secret: whsec_example_dev_secret
+      paypal:
+        client-id: test_dev_client_id
+        client-secret: test_dev_client_secret
+        mode: sandbox
+        
+  # API Gateway dev settings
+  gateway:
+    rate-limiting:
+      enabled: false  # Disable rate limiting in development
+      
+  # Monitoring dev settings
+  monitoring:
+    alert:
+      enabled: false  # Disable alerts in development environment
+    metrics:
+      collection-interval: 30  # Collect metrics more frequently in development
+
+# Swagger/OpenAPI configuration for development
+springfox:
+  documentation:
+    swagger:
+      v2:
+        path: /api-docs
+    enabled: true
+    auto-startup: true
+    
+# Logging configuration - more verbose for development
+logging:
+  level:
+    root: INFO
+    com.gradlemedium207: DEBUG  # More detailed logging for application code
+    org.springframework: INFO   # More detailed Spring logging
+    org.hibernate: INFO         # Log Hibernate operations
+    org.hibernate.SQL: DEBUG    # Log SQL queries
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE  # Log SQL parameters
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %highlight(%-5level) [%thread] %logger{36} : %msg%n"
+  # In-memory logging, no file logging in dev
+  file:
+    name: ./logs/application-dev.log
+    max-size: 10MB
+
+# Development-only features
+dev:
+  # Automatically reload templates without restart
+  freemarker:
+    cache: false
+  thymeleaf:
+    cache: false
+  # Enable H2 console for database inspection
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+  # Feature toggle for development testing
+  feature-toggles:
+    new-checkout-flow: true
+    beta-recommendation-engine: true
+    improved-search: true

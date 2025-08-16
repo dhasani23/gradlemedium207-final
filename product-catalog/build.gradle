@@ -1,0 +1,66 @@
+/*
+ * Product Catalog Module Build Configuration
+ */
+
+apply plugin: 'java'
+
+sourceCompatibility = 1.8
+targetCompatibility = 1.8
+
+repositories {
+    mavenCentral()
+}
+
+configurations {
+    implementation
+    compileOnly
+    testImplementation
+    compile.extendsFrom implementation
+    testCompile.extendsFrom testImplementation
+}
+
+ext {
+    springBootVersion = "1.5.22.RELEASE"
+}
+
+dependencies {
+    // Internal project dependencies
+    implementation project(':common')
+    
+    // Spring Boot dependencies
+    implementation "org.springframework.boot:spring-boot-starter-data-jpa:${springBootVersion}"
+    implementation "org.springframework.boot:spring-boot-starter-web:${springBootVersion}"
+    
+    // Elasticsearch dependencies
+    implementation "org.elasticsearch:elasticsearch:5.6.16"
+    implementation "org.springframework.data:spring-data-elasticsearch:2.1.23.RELEASE"
+    
+    // Hibernate Search for full-text search
+    implementation "org.hibernate:hibernate-search-orm:5.5.8.Final"
+    
+    // For CSV processing in bulk operations
+    implementation "org.apache.commons:commons-csv:1.5"
+    
+    // For Excel processing in bulk operations
+    implementation "org.apache.poi:poi:3.17"
+    implementation "org.apache.poi:poi-ooxml:3.17"
+    
+    // Database drivers
+    runtimeOnly "mysql:mysql-connector-java:5.1.49"
+    
+    // Lombok for reducing boilerplate code
+    compileOnly "org.projectlombok:lombok:1.16.18"
+    
+    // Test dependencies
+    testImplementation "org.springframework.boot:spring-boot-starter-test:${springBootVersion}"
+    testImplementation "com.h2database:h2:1.4.200"
+}
+
+// Configure source and target compatibility for Java compilation
+tasks.withType(JavaCompile) {
+    options.encoding = 'UTF-8'
+    options.compilerArgs << '-Xlint:unchecked' << '-Xlint:deprecation'
+}
+
+// Project information
+project.description = 'Product Catalog Module for the E-commerce Application'

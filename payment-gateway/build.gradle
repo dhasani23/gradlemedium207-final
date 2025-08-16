@@ -1,0 +1,62 @@
+/*
+ * Build file for PaymentGateway module
+ * This module provides secure payment processing capabilities with support for multiple payment methods and gateways
+ */
+
+apply plugin: 'java'
+
+sourceCompatibility = 1.8
+targetCompatibility = 1.8
+
+repositories {
+    mavenCentral()
+}
+
+configurations {
+    implementation
+    compileOnly
+    testImplementation
+    compile.extendsFrom implementation
+    testCompile.extendsFrom testImplementation
+}
+
+ext {
+    springBootVersion = "1.5.22.RELEASE"
+    jacksonDatabindVersion = "2.8.11"
+    commonsLang3Version = "3.5"
+}
+
+dependencies {
+    // Internal module dependencies
+    implementation project(':common')
+    
+    // Spring Boot dependencies
+    implementation "org.springframework.boot:spring-boot-starter-web:${springBootVersion}"
+    implementation "org.springframework.boot:spring-boot-starter-data-jpa:${springBootVersion}"
+    
+    // Payment gateways integration
+    implementation "com.stripe:stripe-java:5.36.0"
+    implementation "com.paypal.sdk:rest-api-sdk:1.14.0"
+    
+    // Spring Vault for secure credential storage
+    implementation "org.springframework.vault:spring-vault-core:1.0.0.RELEASE"
+    
+    // Database drivers
+    runtimeOnly "mysql:mysql-connector-java:5.1.49"
+    
+    // Lombok for reducing boilerplate code
+    compileOnly "org.projectlombok:lombok:1.16.18"
+    
+    // Test dependencies
+    testImplementation "org.springframework.boot:spring-boot-starter-test:${springBootVersion}"
+    testImplementation "com.h2database:h2:1.4.200"
+}
+
+// Configure source and target compatibility for Java compilation
+tasks.withType(JavaCompile) {
+    options.encoding = 'UTF-8'
+    options.compilerArgs << '-Xlint:unchecked' << '-Xlint:deprecation'
+}
+
+// Project description
+project.description = 'Payment Gateway Module for secure payment processing with multiple payment methods and providers'

@@ -1,0 +1,129 @@
+# Order Processing Module Configuration
+# Application configuration for order processing functionality
+
+spring:
+  application:
+    name: order-processing
+  
+  # Database configuration
+  datasource:
+    url: jdbc:mysql://localhost:3306/order_db
+    username: order_user
+    password: ${ORDER_DB_PASSWORD}
+    driver-class-name: com.mysql.jdbc.Driver
+  
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.MySQL5InnoDBDialect
+  
+  # RabbitMQ Configuration
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: ${RABBITMQ_PASSWORD}
+    virtual-host: /
+    listener:
+      simple:
+        concurrency: 3
+        max-concurrency: 10
+        retry:
+          enabled: true
+          initial-interval: 1000
+          max-attempts: 3
+          multiplier: 1.5
+
+# Order Processing Configuration
+order-processing:
+  # Shopping cart configuration
+  cart:
+    expiry-time-minutes: 1440  # 24 hours
+    auto-merge-enabled: true
+    max-items: 50
+  
+  # Order configuration
+  order:
+    auto-confirm-enabled: false
+    default-status: CREATED
+    cancellation:
+      allowed-statuses: CREATED,CONFIRMED,PAYMENT_PENDING
+      window-hours: 24
+    expiry:
+      payment-pending-minutes: 30
+    tracking:
+      enabled: true
+      update-interval-minutes: 60
+  
+  # Inventory configuration
+  inventory:
+    reservation-timeout-minutes: 30
+    check-enabled: true
+    auto-release-failed-orders: true
+  
+  # State machine configuration
+  state-machine:
+    persist-states: true
+    auto-transition:
+      enabled: true
+      cron: "0 0/15 * * * *"  # Every 15 minutes
+  
+  # Notification configuration
+  notification:
+    email:
+      enabled: true
+      templates:
+        order-created: "order-created-template"
+        order-shipped: "order-shipped-template"
+        order-delivered: "order-delivered-template"
+        order-cancelled: "order-cancelled-template"
+    sms:
+      enabled: false
+  
+  # Payment integration
+  payment:
+    retry-attempts: 3
+    retry-delay-seconds: 60
+    timeout-seconds: 120
+    gateway:
+      url: "http://payment-gateway:8080/api/v1"
+  
+  # Shipping integration
+  shipping:
+    providers:
+      - name: "standard"
+        service-class: "com.gradlemedium207.order.shipping.StandardShippingProvider"
+        default: true
+      - name: "express"
+        service-class: "com.gradlemedium207.order.shipping.ExpressShippingProvider"
+      - name: "international"
+        service-class: "com.gradlemedium207.order.shipping.InternationalShippingProvider"
+    tracking:
+      update-cron: "0 0 */6 * * *"  # Every 6 hours
+  
+  # Analytics configuration
+  analytics:
+    enabled: true
+    aggregation-cron: "0 0 1 * * *"  # Daily at 1 AM
+    retention-days: 365
+
+# Logging configuration
+logging:
+  level:
+    com.gradlemedium207.order: INFO
+    org.springframework.statemachine: WARN
+    org.hibernate.SQL: INFO
+
+# Actuator endpoints
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when_authorized

@@ -1,0 +1,59 @@
+/*
+ * Root Application Module Build Configuration
+ */
+
+apply plugin: 'java'
+
+sourceCompatibility = 1.8
+targetCompatibility = 1.8
+
+repositories {
+    mavenCentral()
+}
+
+configurations {
+    implementation
+    compileOnly
+    testImplementation
+    runtime
+    compile.extendsFrom implementation
+    testCompile.extendsFrom testImplementation
+}
+
+ext {
+    springBootVersion = "1.5.22.RELEASE"
+}
+
+dependencies {
+    // Internal module dependencies
+    implementation project(':common')
+    implementation project(':user-management')
+    implementation project(':product-catalog')
+    implementation project(':order-processing')
+    implementation project(':payment-gateway')
+    
+    // Spring Boot dependencies
+    implementation "org.springframework.boot:spring-boot-starter:${springBootVersion}"
+    implementation "org.springframework.boot:spring-boot-starter-web:${springBootVersion}"
+    implementation "org.springframework.boot:spring-boot-starter-actuator:${springBootVersion}"
+    implementation "org.springframework.boot:spring-boot-starter-data-jpa:${springBootVersion}"
+    
+    // Database drivers
+    runtime "mysql:mysql-connector-java:5.1.49"
+    
+    // Monitoring and metrics
+    implementation "io.micrometer:micrometer-registry-prometheus:0.12.0.RELEASE"
+    
+    // Test dependencies
+    testImplementation "org.springframework.boot:spring-boot-starter-test:${springBootVersion}"
+    testImplementation "com.h2database:h2:1.4.200"
+}
+
+// Configure source and target compatibility for Java compilation
+tasks.withType(JavaCompile) {
+    options.encoding = 'UTF-8'
+    options.compilerArgs << '-Xlint:unchecked' << '-Xlint:deprecation'
+}
+
+// Project information
+project.description = 'Main Application Module that bootstraps the entire e-commerce platform'

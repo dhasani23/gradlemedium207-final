@@ -1,0 +1,184 @@
+# Application configuration for gradlemedium207 e-commerce platform
+# This file contains database connections, server settings, and module-specific configurations
+
+# Server configuration
+server:
+  port: 8080
+  servlet:
+    context-path: /api
+  tomcat:
+    max-threads: 200
+    min-spare-threads: 20
+    accesslog:
+      enabled: true
+      pattern: "%t %a %r %s (%D ms)"
+
+# Spring configuration
+spring:
+  application:
+    name: gradlemedium207
+  # Database configuration
+  datasource:
+    url: jdbc:mysql://localhost:3306/ecommerce_db?useSSL=false
+    username: ecom_user
+    password: ecom_password
+    driver-class-name: com.mysql.jdbc.Driver
+    tomcat:
+      max-active: 50
+      max-idle: 15
+      min-idle: 8
+      max-wait: 10000
+  # JPA/Hibernate configuration
+  jpa:
+    database-platform: org.hibernate.dialect.MySQLDialect
+    show-sql: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: true
+        use_sql_comments: false
+        generate_statistics: false
+  # JSON serialization
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+      fail-on-empty-beans: false
+    deserialization:
+      fail-on-unknown-properties: false
+    date-format: yyyy-MM-dd HH:mm:ss
+  # Cache configuration
+  cache:
+    type: caffeine
+    cache-names: products, categories, users
+    caffeine:
+      spec: maximumSize=500,expireAfterAccess=600s
+
+# Actuator configuration for monitoring and management
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when_authorized
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+  info:
+    git:
+      mode: full
+
+# Security configuration
+security:
+  basic:
+    enabled: false
+  user:
+    name: admin
+    password: admin_password
+  # JWT Configuration
+  jwt:
+    secret: very_secret_key_for_jwt_token_should_be_at_least_32_chars
+    expiration: 86400 # 24 hours in seconds
+    header: Authorization
+    prefix: Bearer
+  cors:
+    allowed-origins: http://localhost:3000,https://gradlemedium207-ui.example.com
+    allowed-methods: GET,POST,PUT,DELETE,OPTIONS
+    allowed-headers: Origin,Content-Type,Accept,Authorization
+
+# Module-specific configurations
+app:
+  # Common module settings
+  common:
+    timezone: UTC
+    date-format: yyyy-MM-dd
+    datetime-format: yyyy-MM-dd HH:mm:ss
+    
+  # User Management module settings
+  user-management:
+    default-role: ROLE_USER
+    account:
+      activation-token-validity: 24 # hours
+      password-reset-token-validity: 1 # hours
+    session:
+      max-concurrent-sessions: 3
+    security:
+      password-encoder: bcrypt
+      bcrypt-strength: 10
+      
+  # Product Catalog module settings
+  product-catalog:
+    image:
+      storage-path: /data/product-images
+      max-size: 5MB
+      allowed-types: jpg,jpeg,png,gif
+    elasticsearch:
+      host: localhost
+      port: 9200
+      cluster-name: ecommerce-search
+    pagination:
+      default-page-size: 20
+      max-page-size: 100
+    cache:
+      product-ttl: 3600 # seconds
+      category-ttl: 7200 # seconds
+      
+  # Order Processing module settings
+  order-processing:
+    cart:
+      expiration: 72 # hours
+      abandoned-cart-reminder: 24 # hours
+    order:
+      auto-cancel-after: 168 # hours (7 days) if not paid
+    inventory:
+      reserve-on-checkout: true
+      release-after: 30 # minutes if payment not completed
+    rabbitmq:
+      host: localhost
+      port: 5672
+      username: guest
+      password: guest
+      
+  # Payment Gateway module settings
+  payment-gateway:
+    default-provider: stripe
+    transaction-timeout: 300 # seconds
+    retry:
+      max-attempts: 3
+      delay: 5000 # milliseconds
+    providers:
+      stripe:
+        api-key: ${STRIPE_API_KEY:sk_test_example_key}
+        webhook-secret: ${STRIPE_WEBHOOK_SECRET:whsec_example_secret}
+      paypal:
+        client-id: ${PAYPAL_CLIENT_ID:test_client_id}
+        client-secret: ${PAYPAL_CLIENT_SECRET:test_client_secret}
+        mode: sandbox # sandbox or live
+        
+  # API Gateway settings
+  gateway:
+    rate-limiting:
+      enabled: true
+      default-limit: 100 # requests per minute
+      
+  # Monitoring settings
+  monitoring:
+    alert:
+      email: alerts@gradlemedium207.example.com
+    metrics:
+      collection-interval: 60 # seconds
+
+# Logging configuration
+logging:
+  level:
+    root: INFO
+    com.gradlemedium207: INFO
+    org.springframework: WARN
+    org.hibernate: WARN
+  file: /var/log/gradlemedium207/application.log
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %highlight(%-5level) [%thread] %logger{36} : %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"

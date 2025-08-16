@@ -1,0 +1,133 @@
+# =========================================================================
+# User Management Module Configuration
+# =========================================================================
+# Configuration properties specific to UserManagement module
+# Project: gradlemedium207
+# =========================================================================
+
+# Spring application settings
+spring:
+  application:
+    name: user-management
+  
+  # Database configuration
+  datasource:
+    url: jdbc:h2:mem:usermanagement;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+    platform: h2
+  
+  # JPA & Hibernate settings
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        format_sql: true
+        show_sql: false
+    open-in-view: false
+
+  # H2 Console configuration (disable in production)
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+      settings:
+        web-allow-others: false
+
+# Security settings
+security:
+  # JWT Token configuration
+  jwt:
+    secret: ${JWT_SECRET:gxekmdu7yt43hduie8921nxmsl6354pq}
+    expiration: 86400000  # 24 hours in milliseconds
+    token-prefix: "Bearer "
+    header: "Authorization"
+    authorities-key: "authorities"
+    refresh-expiration: 604800000  # 7 days in milliseconds
+  
+  # Password policy
+  password:
+    min-length: 8
+    require-uppercase: true
+    require-lowercase: true
+    require-digit: true
+    require-special-char: true
+    max-age-days: 90
+    history-count: 3  # Number of previous passwords to check against
+  
+  # Authentication settings
+  authentication:
+    max-login-attempts: 5
+    lock-duration-minutes: 30
+    remember-me-seconds: 2592000  # 30 days
+    session-timeout-minutes: 30
+
+# User management settings
+user:
+  # Registration settings
+  registration:
+    require-email-verification: true
+    verification-token-validity-hours: 24
+    welcome-email: true
+    default-role: "USER"
+  
+  # Profile settings
+  profile:
+    allow-avatar-upload: true
+    max-avatar-size-kb: 500
+    allowed-avatar-types: "image/jpeg,image/png,image/gif"
+  
+  # Password reset
+  password-reset:
+    token-validity-minutes: 15
+    email-notification: true
+
+# Audit logging configuration
+audit:
+  enabled: true
+  log-login-attempts: true
+  log-password-changes: true
+  log-profile-updates: true
+  log-role-changes: true
+  retention-days: 90
+
+# Endpoints
+endpoints:
+  # Actuator endpoints
+  sensitive: false
+  
+  # Health check
+  health:
+    sensitive: false
+
+# Session management
+session:
+  concurrent-sessions-per-user: 3
+  track-user-agent: true
+  track-ip-address: true
+
+# CORS configuration
+cors:
+  allowed-origins: "*"
+  allowed-methods: "GET,POST,PUT,DELETE,OPTIONS"
+  allowed-headers: "Authorization,Content-Type,X-Requested-With,Accept,Origin"
+  allow-credentials: true
+  max-age: 3600
+
+# Feature flags
+features:
+  social-login:
+    enabled: false
+    providers: "google,facebook"
+  mfa:
+    enabled: false
+    methods: "sms,email,authenticator"
+  account-deletion:
+    enabled: true
+    retention-days: 30  # Soft delete retention period
+
+# TODO: Configure email service integration for password resets and notifications
+# FIXME: Secret key should be externalized in production environment

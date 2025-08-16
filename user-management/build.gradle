@@ -1,0 +1,74 @@
+/*
+ * Build file for UserManagement module
+ * This module handles all user-related operations including user registration, authentication, 
+ * authorization, profile management, and role-based access control.
+ */
+
+apply plugin: 'java'
+
+sourceCompatibility = 1.8
+targetCompatibility = 1.8
+
+repositories {
+    mavenCentral()
+}
+
+configurations {
+    implementation
+    compileOnly
+    testImplementation
+    compile.extendsFrom implementation
+    testCompile.extendsFrom testImplementation
+}
+
+ext {
+    springBootVersion = "1.5.22.RELEASE"
+    jacksonDatabindVersion = "2.8.11"
+    commonsLang3Version = "3.5"
+}
+
+dependencies {
+    // Project dependencies
+    implementation project(':common')
+    
+    // Spring Boot dependencies
+    implementation "org.springframework.boot:spring-boot-starter-data-jpa:${springBootVersion}"
+    implementation "org.springframework.boot:spring-boot-starter-security:${springBootVersion}"
+    implementation "org.springframework.boot:spring-boot-starter-web:${springBootVersion}"
+    
+    // Servlet API
+    implementation "javax.servlet:javax.servlet-api:3.1.0"
+    
+    // JWT support for authentication
+    implementation "org.springframework.security:spring-security-jwt:1.0.9.RELEASE"
+    implementation "io.jsonwebtoken:jjwt:0.9.0"
+    
+    // Password encryption
+    implementation "at.favre.lib:bcrypt:0.9.0"
+    
+    // Validation
+    implementation "org.hibernate:hibernate-validator:5.3.6.Final"
+    
+    // Jackson for JSON processing
+    implementation "com.fasterxml.jackson.core:jackson-databind:${jacksonDatabindVersion}"
+    
+    // Commons utilities
+    implementation "org.apache.commons:commons-lang3:${commonsLang3Version}"
+    
+    // Testing dependencies
+    testImplementation "org.springframework.boot:spring-boot-starter-test:${springBootVersion}"
+    testImplementation "org.springframework.security:spring-security-test:4.2.13.RELEASE"
+    testImplementation "com.h2database:h2:1.4.197" // In-memory database for testing
+
+    // Lombok
+    compileOnly "org.projectlombok:lombok:1.16.18"
+}
+
+// Configure source and target compatibility for Java compilation
+tasks.withType(JavaCompile) {
+    options.encoding = 'UTF-8'
+    options.compilerArgs << '-Xlint:unchecked' << '-Xlint:deprecation'
+}
+
+// Set project description
+project.description = 'Handles all user-related operations including user registration, authentication, authorization, profile management, and role-based access control.'
